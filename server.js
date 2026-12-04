@@ -45,8 +45,8 @@ const server = http.createServer(async (req, res) => {
   if (p === "/api/rates") return ratesHandler(req, res);
   if (p === "/api/quote") return quoteHandler(req, res);
   if (p === "/api/wallet") return walletHandler(req, res);
-  if (p === "/actions.json") return manifestHandler(req, res);
-  if (p === "/api/actions/pay") return actionsPayHandler(req, res);
+  if (p === "/actions.json" || p === "/api/actions-manifest") return manifestHandler(req, res);
+  if (p === "/api/actions/pay" || p === "/api/actions-pay") return actionsPayHandler(req, res);
 
   const safePath = p === "/" ? "/index.html" : p;
   const fullPath = path.resolve(PUBLIC_DIR, `.${safePath}`);
