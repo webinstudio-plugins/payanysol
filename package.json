@@ -1,0 +1,15 @@
+{
+  "name": "payanysol",
+  "version": "1.0.0",
+  "description": "Solana Pay Multi-Currency Checkout — Merchants price in local currency (KRW, EUR, GBP, PHP, MYR, NGN, USD, etc.), customers pay with any liquid Solana token, verified live via CoinGecko Pro API.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node test/quote-math.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

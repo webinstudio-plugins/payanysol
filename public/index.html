@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f9">
+  <title>PayAnySol · Checkout</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%23a3e635'/%3E%3Cpath d='M12 15h17q9 0 6 8t-12 8h-4l-2 6h-7l5-14h11q3 0 4-2H10z' fill='%230b1220'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/qr.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to checkout</a>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="i-brand" viewBox="0 0 48 48"><path fill="currentColor" stroke="none" d="M12 12h18c8 0 11 5 8 12-2 6-7 9-14 9h-5l-2 6H8l6-17h12c2 0 4-1 5-3H9z"/></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V5a2 2 0 0 0-2-2L5 6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2H5m16 5h-5v5h5"/><path d="M18 14.5h.1"/></symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3l2 1.5L10 3l2 1.5L15 3l2 1.5L19 3v18l-2-1.5-2 1.5-3-1.5L10 21l-3-1.5L5 21zM9 9h6m-6 4h6"/></symbol>
+      <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 7l2-4h14l2 4v3c-1 2-3 2-4.5 0-1 2-3.5 2-4.5 0-1 2-3.5 2-4.5 0C6 12 4 12 3 10zM8 20v-5h4v5"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></symbol>
+      <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M8 17a7 7 0 1 0 9-9"/><path d="M8 8.5h4m-4 3h4"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6z"/><path d="m8 12 3 3 5-6"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h2"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 7-1 1a4 4 0 1 1-5-6l4-4a4 4 0 0 1 6 0m0 10a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1" transform="translate(1 -1) scale(.92)"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18"/></symbol>
+      <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h3v3h3v3h-6z"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    </defs>
+  </svg>
+  <header class="topbar">
+    <div class="shell top-inner">
+      <a class="brand" href="/" aria-label="PayAnySol home"><span class="brand-mark"><svg><use href="#i-brand"/></svg></span>PayAnySol</a>
+      <nav class="mode-switch" aria-label="Payment mode">
+        <button id="checkoutMode" aria-pressed="true"><svg><use href="#i-receipt"/></svg>Checkout</button>
+        <button id="createMode" aria-pressed="false"><svg><use href="#i-shop"/></svg>Create Request</button>
+      </nav>
+      <button class="wallet-connect" id="connect"><svg><use href="#i-wallet"/></svg><span id="connectLabel">Connect Wallet</span></button>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <div class="page-heading">
+      <div><h1 id="pageTitle">Customer checkout</h1><p id="pageIntro">Pick a merchant bill and pay with a token you own.</p></div>
+      <span class="network"><i></i>Solana mainnet</span>
+    </div>
+    <div class="notice" id="notice" role="status" hidden><span id="noticeText"></span><button id="retry">Try again</button></div>
+    <section id="checkoutView" aria-label="Customer checkout">
+      <h2 class="eyebrow preset-label">Merchant presets</h2>
+      <div class="presets" id="presets" aria-label="Choose a merchant bill"></div>
+      <div class="columns">
+        <div class="workspace">
+          <section class="panel bill">
+            <div class="bill-face">
+              <div class="bill-art" aria-hidden="true"><div class="orbit"></div><div class="coin"><div class="coin-face"><svg><use href="#i-brand"/></svg></div></div></div>
+              <div class="bill-content">
+                <div class="bill-meta"><span class="eyebrow"><svg><use href="#i-receipt"/></svg>Merchant bill</span><span class="city" id="city"></span></div>
+                <h2 id="shop">Merchant bill</h2><p id="item"></p>
+                <div class="bill-price"><strong class="mono" id="price">—</strong><span id="currencyCode"></span></div>
+              </div>
+            </div>
+            <div class="conversion"><span class="soft-icon"><svg><use href="#i-swap"/></svg></span><strong id="equivalent" class="mono">— USDC</strong><span class="rate" id="rate">Checking the live rate…</span></div>
+          </section>
+          <section class="panel pad">
+            <div class="section-title"><span class="title-icon"><svg><use href="#i-coins"/></svg></span><h2>Choose how to pay</h2></div>
+            <div class="token-grid" id="tokens" aria-label="Payment token"></div>
+            <details class="custom-token"><summary><svg><use href="#i-link"/></svg>Or paste any Solana token address<svg class="chevron"><use href="#i-chevron"/></svg></summary>
+              <form id="mintForm"><label for="mintInput">Token mint address</label><div class="input-action"><input class="mono" id="mintInput" required placeholder="Paste the token address" spellcheck="false" autocomplete="off"><button class="dark small">Use token</button></div></form>
+            </details>
+            <p class="custom-selection" id="customSelection" hidden></p>
+          </section>
+          <section class="panel pad safety" id="safety" aria-live="polite">
+            <div class="section-title"><span class="title-icon"><svg><use href="#i-shield"/></svg></span><h2>Payment safety check</h2><span class="status" id="status">Pending</span></div>
+            <h3 id="headline">Checking your payment</h3><p id="explanation">Your quote includes a check of the cost to pay.</p>
+            <dl class="metrics"><div><dt>Pool liquidity</dt><dd id="liquidity">—</dd></div><div><dt>Est. swap cost</dt><dd id="swapCost">—</dd></div><div><dt>CoinGecko safety score</dt><dd id="score">—</dd></div></dl>
+          </section>
+        </div>
+        <aside class="panel pad side" aria-labelledby="summaryTitle">
+          <div class="section-title"><span class="title-icon lime"><svg><use href="#i-wallet"/></svg></span><h2 id="summaryTitle">Payment summary</h2></div>
+          <dl class="summary-lines"><div><dt>You pay</dt><dd id="payAmount">—</dd></div><div><dt>Shop receives</dt><dd id="receiveAmount">—</dd></div></dl>
+          <div class="scan-box">
+            <div class="segmented" aria-label="QR payment currency"><button id="selectedQr" aria-pressed="true">Selected Token</button><button id="directQr" aria-pressed="false">Direct USDC</button></div>
+            <div id="qrContainer" class="qr"></div><p id="qrHelp" class="qr-help">Scan with a Solana wallet.</p>
+            <button class="text-button" id="copyUri" disabled><svg><use href="#i-copy"/></svg>Copy Solana Pay URI</button>
+          </div>
+          <div class="wallet-strip"><svg><use href="#i-wallet"/></svg><div><strong id="walletTitle">Wallet balance</strong><p id="walletInfo">Connect Phantom or Solflare to check your balance.</p><button id="sample" class="inline-button">Load Sample Wallet</button></div></div>
+          <a class="primary" id="pay" aria-disabled="true">Pay / Swap on Jupiter ↗</a>
+          <p id="paymentHelp" class="payment-help"></p>
+          <div class="side-actions"><button id="share" disabled><svg><use href="#i-link"/></svg>Share Checkout Link</button><button id="blink" aria-expanded="false" aria-controls="blinkPreview" disabled><svg><use href="#i-code"/></svg>Preview Solana Blink</button></div>
+          <pre id="blinkPreview" class="json" tabindex="0" hidden></pre>
+        </aside>
+      </div>
+    </section>
+    <section id="createView" aria-label="Create a payment request" hidden>
+      <div class="columns">
+        <section class="panel pad merchant-form"><div class="section-title"><span class="title-icon"><svg><use href="#i-shop"/></svg></span><h2>Merchant details</h2></div>
+          <form id="merchantForm">
+            <label for="merchantName">Shop name</label><input id="merchantName" name="label" required maxlength="80" autocomplete="organization" placeholder="Your shop name">
+            <label for="merchantItem">Item or memo</label><input id="merchantItem" name="item" required maxlength="160" placeholder="What is the customer paying for?">
+            <div class="amount-fields"><div><label for="merchantAmount">Price amount</label><input class="mono" id="merchantAmount" name="amount" type="number" step="any" min="0" required inputmode="decimal" placeholder="0.00"></div><div><label for="merchantCurrency">Currency</label><select id="merchantCurrency" name="currency"></select></div></div>
+            <label for="merchantWallet">Merchant Solana wallet address</label><input class="mono" id="merchantWallet" name="merchant" required spellcheck="false" autocomplete="off" placeholder="Paste your receiving address">
+            <p class="field-hint" id="formHint" aria-live="polite">USDC payments go to this address.</p>
+          </form>
+        </section>
+        <aside class="panel side pos"><div class="pos-head"><span class="eyebrow"><svg><use href="#i-receipt"/></svg>Request preview</span><h2 id="posShop">Your shop</h2><p id="posItem"></p><strong class="mono" id="posPrice">—</strong></div>
+          <div class="pad"><dl class="summary-lines"><div><dt>Shop receives</dt><dd id="posUsdc">—</dd></div></dl>
+            <div class="qr" id="posQr"></div><p class="qr-help" id="posHint" aria-live="polite">Complete the bill to generate a payment QR.</p>
+            <div class="pos-links"><button id="posLink" disabled><svg><use href="#i-link"/></svg>Copy Customer Checkout Link</button><button id="posBlink" disabled><svg><use href="#i-copy"/></svg>Copy Solana Blink URL</button></div>
+            <a class="primary" id="openCheckout" aria-disabled="true">Open in Customer Checkout →</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <footer><details class="sources"><summary><svg><use href="#i-globe"/></svg>Live Data Sources (CoinGecko Pro API &amp; Solana RPC)<svg class="chevron"><use href="#i-chevron"/></svg></summary><ul id="sources"></ul></details>
+      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Market &amp; onchain data powered by CoinGecko API ↗</a>
+    </footer>
+  </main>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <dialog id="walletDialog"><div class="dialog-head"><h2>Connect a wallet</h2><button id="closeWallet" aria-label="Close wallet options">×</button></div><p id="walletMessage">Choose a wallet to view your balance.</p><div id="walletOptions"></div><button class="outline wide" id="sampleDialog">Try Sample Wallet</button></dialog>
+  <dialog id="copyDialog"><div class="dialog-head"><h2>Copy link</h2><button id="closeCopy" aria-label="Close copy dialog">×</button></div><label for="manualCopy">Select and copy this link</label><textarea id="manualCopy" readonly></textarea></dialog>
+  <noscript>Enable JavaScript to load live prices and create a payment request.</noscript>
+</body>
+</html>
