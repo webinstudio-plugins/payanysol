@@ -29,7 +29,7 @@ export default async function handler(req, res) {
       const chg = chgRaw !== undefined && chgRaw !== null ? Number(Number(chgRaw).toFixed(2)) : null;
       return {
         ...t,
-        priceUsd: p > 0 ? p : t.symbol === "USDC" ? Number(usdcRates.usd || 1) : null,
+        priceUsd: p > 0 ? p : t.symbol === "USDC" ? Number(usdcRates.usd) || null : null,
         change24h: chg,
       };
     });
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     const payload = {
       ok: true,
       generatedAt: new Date().toISOString(),
-      usdcUsdPrice: Number(usdcRates.usd || 1),
+      usdcUsdPrice: Number(usdcRates.usd) || null,
       fiatRates,
       tokens,
       presets: MERCHANT_PRESETS,
@@ -53,6 +53,6 @@ export default async function handler(req, res) {
   } catch (err) {
     res.statusCode = 500;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.end(JSON.stringify({ ok: false, error: err.message }));
+    res.end(JSON.stringify({ ok: false, error: "Live rates are unavailable. Please retry." }));
   }
 }

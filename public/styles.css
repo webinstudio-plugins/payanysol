@@ -40,6 +40,11 @@ svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stro
 .page-heading {display:flex;align-items:center;justify-content:space-between;gap:16px;margin:34px 0 25px}
 h1 {font-size:clamp(30px,3vw,46px);font-weight:800;letter-spacing:-.065em}
 .page-heading p {color:var(--muted);margin-top:6px}
+.data-credit {display:flex;align-items:center;gap:16px}
+.data-credit a {color:var(--leaf);font-size:13px;font-weight:800}
+.data-credit a:hover {text-decoration:underline}
+.recipient {margin:-6px 0 13px;color:var(--muted);font:500 11px/1.5 var(--mono);overflow-wrap:anywhere}
+.summary-lines div:first-child dd.long-amount {font-size:16px}
 .network {gap:8px;border:1px solid #dce2dc;background:#fff;border-radius:99px;padding:6px 11px;font-size:11px;font-weight:700;white-space:nowrap}
 .network i {width:7px;height:7px;background:var(--lime-dark);border-radius:50%}
 .eyebrow {letter-spacing:.14em;text-transform:uppercase;font-size:10px;font-weight:800;gap:7px}
@@ -194,6 +199,7 @@ textarea {resize:vertical;min-height:100px}
   .presets {grid-template-columns:repeat(3,minmax(0,1fr))}
   .preset-text strong {font-size:12px}
   .columns {grid-template-columns:minmax(0,1fr)}
+  .data-credit {flex-wrap:wrap;gap:8px}
   .side {position:static}
   .coin {width:125px}
   .side-actions {grid-template-columns:1fr 1fr}
@@ -208,9 +214,11 @@ textarea {resize:vertical;min-height:100px}
   .mode-switch {grid-row:2;grid-column:1/-1;justify-self:stretch;display:grid;grid-template-columns:1fr 1fr}
   .mode-switch button {padding:7px 6px}
   .wallet-connect {grid-row:1;grid-column:2;padding:8px 11px}
-  .page-heading {align-items:flex-start;gap:6px;margin:24px 0 18px}
+  .page-heading {flex-direction:column;align-items:flex-start;gap:10px;margin:18px 0}
+  .data-credit {width:100%;justify-content:space-between;gap:6px}
+  .data-credit a {font-size:12px}
   .page-heading p {font-size:12px;max-width:280px}
-  .network {padding:4px 7px;font-size:9px;margin-top:8px;gap:4px}
+  .network {padding:4px 7px;font-size:9px;margin-top:0;gap:4px}
   .network i {width:5px;height:5px}
   .presets {display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 1px 6px;gap:6px;margin-bottom:11px}
   .presets button {flex:0 0 auto;scroll-snap-align:start;padding:8px 11px}

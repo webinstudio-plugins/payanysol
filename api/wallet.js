@@ -1,3 +1,4 @@
+import { isAddress } from "../lib/checkout.js";
 import { cgFetch } from "../lib/coingecko.js";
 import { SOL_MINT, TOKEN_BY_MINT } from "../lib/tokens.js";
 
@@ -7,6 +8,7 @@ const TOKEN_PROGRAM_ID = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 async function rpcCall(method, params) {
   const res = await fetch(RPC_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(10000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
@@ -20,7 +22,7 @@ export default async function handler(req, res) {
   try {
     const url = new URL(req.url, "http://localhost");
     const address = (url.searchParams.get("address") || "").trim();
-    if (!address || address.length < 32 || address.length > 48) {
+    if (!isAddress(address)) {
       res.statusCode = 400;
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.end(JSON.stringify({ ok: false, error: "Please provide a valid Solana wallet address." }));
@@ -36,7 +38,7 @@ export default async function handler(req, res) {
       ]),
     ]);
 
-    const solAmount = Number(((balRes?.value || 0) / 1e9).toFixed(6));
+    const solAmount = (balRes?.value || 0) / 1e9;
     const holdings = [
       {
         mint: SOL_MINT,
@@ -55,7 +57,7 @@ export default async function handler(req, res) {
           mint: info.mint,
           symbol: known?.symbol || `${info.mint.slice(0, 4)}…${info.mint.slice(-4)}`,
           name: known?.name || "SPL Token",
-          amount: Number(amt.toFixed(6)),
+          amount: amt,
         });
       }
     }
@@ -102,6 +104,6 @@ export default async function handler(req, res) {
   } catch (err) {
     res.statusCode = 500;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.end(JSON.stringify({ ok: false, error: err.message }));
+    res.end(JSON.stringify({ ok: false, error: "Balance unavailable. Please retry." }));
   }
 }

@@ -152,7 +152,7 @@
       b.item = rates?.presets.find(p => p.merchantWallet === b.merchant && p.merchantName === b.label && p.amount === b.amount && p.currency === b.currency)?.item || 'Payment request';
     }
     if (!addressValid(mint) || !addressValid(b.merchant || '') || !(usable(b.amount) && b.amount > 0) ||
-        !currencies.includes(b.currency) || !b.label || !b.item) throw new Error('Invalid checkout link');
+        !currencies.includes(b.currency) || !b.label || b.label.length > 80 || !b.item || b.item.length > 160) throw new Error('Invalid checkout link');
     if (shared) {
       const match = rates?.presets.find(p => p.merchantWallet === b.merchant && p.merchantName === b.label && p.amount === b.amount && p.currency === b.currency && p.item === b.item);
       b.id = match?.id; b.city = match?.city;
@@ -236,7 +236,7 @@
     else if (q?.status === 'READY') explanation = 'There is enough of this token available to exchange your payment at close to the quoted price.';
     else if (q?.status === 'CAUTION') explanation = 'The exchange may cost more than usual. Compare the estimated cost below with paying in USDC.';
     else if (q?.status === 'BLOCKED') explanation = 'Choose another token or use Direct USDC to pay this bill.';
-    $('explanation').textContent = explanation;
+    $('explanation').textContent = q && direct && mint !== USDC ? 'Direct USDC bypasses the swap. The figures below describe the selected token.' : explanation;
     $('liquidity').textContent = q?.isDirectUsdc ? 'Direct transfer' : usable(q?.bestPoolReserveUsd) ? '$' + Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1}).format(q.bestPoolReserveUsd) : '—';
     $('swapCost').textContent = usable(q?.totalCostPct) ? money(q.totalCostPct,0,3) + '%' : '—';
     $('score').textContent = usable(q?.gtScore) ? money(q.gtScore,0,1) + ' / 100' : q ? 'Unrated' : '—';
@@ -270,7 +270,14 @@
     const symbol = useUsdc ? 'USDC' : symbolFor();
     const amount = selectedUri ? Number(new URL(selectedUri).searchParams.get('amount')) : null;
     $('payAmount').textContent = usable(amount) ? money(amount,useUsdc ? 2 : 0,9) + ' ' + symbol : '—';
-    $('receiveAmount').textContent = usdcText(q?.usdcAmount);
+    $('payAmount').classList.toggle('long-amount', $('payAmount').textContent.length > 16);
+    $('receiveLabel').textContent = useUsdc ? 'Shop receives' : 'Direct transfer';
+    $('receiveAmount').textContent = useUsdc ? usdcText(q?.usdcAmount) : selectedUri ? symbol + ' to shop' : '—';
+    $('recipient').hidden = !bill;
+    $('recipient').textContent = !bill ? '' : bill.merchant === SAMPLE
+      ? 'Demo recipient · ' + short(SAMPLE) + ' · Do not send funds'
+      : 'Recipient · ' + bill.merchant;
+    $('recipient').title = bill?.merchant || '';
     let hint = pending ? 'Preparing your payment QR…' : 'Your QR appears when a live quote is available.';
     if (selectedUri) {
       showQr('qrContainer',selectedUri);
@@ -280,7 +287,7 @@
     $('copyUri').disabled = !selectedUri;
     $('share').disabled = !bill;
     $('blink').disabled = !bill;
-    $('pay').textContent = useUsdc ? 'Pay Direct USDC via Wallet' : 'Pay / Swap on Jupiter ↗';
+    $('pay').textContent = useUsdc ? 'Pay Direct USDC via Wallet' : 'Swap to USDC on Jupiter ↗';
     let href = '';
     if (selectedUri && useUsdc) href = selectedUri;
     else if (selectedUri && payment.jupiterSwapUrl?.startsWith('https://jup.ag/')) href = payment.jupiterSwapUrl;
@@ -351,6 +358,7 @@
         catch { startupError = 'This checkout link has invalid payment details. Select a merchant bill to continue.'; }
         initialized = true;
       }
+      if (mint === USDC && !quote) direct = true;
       renderPresets(); renderTokens();
       if (mode === 'checkout') { loadQuote(); if (startupError) notice(startupError,false); }
       else { notice(''); updatePos(); }
@@ -430,7 +438,7 @@
   function toggleBlink() {
     if (!$('blinkPreview').hidden) { resetBlink(); return; }
     if (!bill) return;
-    const params = parameters(bill,direct ? USDC : mint); params.delete('item');
+    const params = parameters(bill,direct ? USDC : mint);
     $('blink').setAttribute('aria-expanded','true');
     $('blinkPreview').hidden = false; $('blinkPreview').textContent = 'Loading action…';
     run('blink',signal => json('/api/actions/pay?' + params,signal),data => {
@@ -451,7 +459,7 @@
     const addressOkay = addressValid(b.merchant);
     $('merchantWallet').setCustomValidity(!b.merchant || addressOkay ? '' : 'Enter a valid Solana wallet address.');
     $('merchantAmount').setCustomValidity(!form.elements.amount.value || amountOkay ? '' : 'Enter a price greater than zero.');
-    $('formHint').textContent = b.merchant && !addressOkay ? 'Enter a valid Solana receiving address.' : 'USDC payments go to this address.';
+    $('formHint').textContent = b.merchant && !addressOkay ? 'Enter a valid Solana receiving address.' : b.merchant === SAMPLE ? 'Demo address. Replace it with your own before accepting payments.' : 'USDC payments go to this address.';
     $('posShop').textContent = b.label || 'Your shop'; $('posItem').textContent = b.item;
     $('posPrice').textContent = amountOkay ? localPrice(b.amount,b.currency) + ' ' + b.currency.toUpperCase() : '—';
     const fx = infoFor(b.currency)?.perUsdc;
@@ -466,7 +474,7 @@
         }
         posBill = b; posQuote = data;
         provenance('pos',data.provenance); $('posUsdc').textContent = usdcText(data.quote.usdcAmount);
-        showQr('posQr',data.payment.solanaPayUsdcUri); $('posHint').textContent = 'Scan to pay this shop directly in USDC.';
+        showQr('posQr',data.payment.solanaPayUsdcUri); $('posHint').textContent = b.merchant === SAMPLE ? 'Demo QR · Do not send funds.' : 'Scan to pay this shop directly in USDC.';
         $('posLink').disabled = $('posBlink').disabled = false; setLink('openCheckout',checkoutUrl(b,USDC));
       },() => {
         $('posHint').textContent = 'The live quote is unavailable.';
@@ -514,8 +522,8 @@
   $('copyUri').onclick = () => copy(selectedUri,'Solana Pay URI copied');
   $('share').onclick = () => { if (bill) copy(checkoutUrl(bill,direct ? USDC : mint),'Checkout link copied'); };
   $('blink').onclick = toggleBlink;
-  $('selectedQr').onclick = () => { direct = false; resetBlink(); renderPayment(); };
-  $('directQr').onclick = () => { direct = true; resetBlink(); renderPayment(); };
+  $('selectedQr').onclick = () => { direct = false; resetBlink(); renderPayment(); renderSafety(false); };
+  $('directQr').onclick = () => { direct = true; resetBlink(); renderPayment(); renderSafety(false); };
   $('mintInput').oninput = () => $('mintInput').setCustomValidity('');
   $('mintForm').onsubmit = event => {
     event.preventDefault();

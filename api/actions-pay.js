@@ -1,69 +1,52 @@
 import { cgFetch } from "../lib/coingecko.js";
-import { FIAT_CURRENCIES, TOKEN_BY_MINT, SOL_MINT } from "../lib/tokens.js";
+import { TOKEN_BY_MINT, SOL_MINT, USDC_MINT } from "../lib/tokens.js";
 import { convertFiatToUsdc } from "../lib/quote-engine.js";
+import { checkoutFields, checkoutOrigin, fail } from "../lib/checkout.js";
+import { actionHeaders } from "../lib/action-headers.js";
 
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Content-Encoding, Accept-Encoding");
-
+  actionHeaders(res);
   if (req.method === "OPTIONS") {
     res.statusCode = 204;
-    res.end();
-    return;
+    return res.end();
   }
+  if (!["GET", "POST"].includes(req.method)) return fail(res, 405, "Use GET or POST.");
+  const fields = checkoutFields(req);
+  if (!fields) return fail(res, 400, "Check the amount, currency and Solana addresses.");
+  const { amount, currency, fiatInfo, merchant, label, mint, message } = fields;
+  const base = checkoutOrigin(req);
+  const params = new URLSearchParams({ merchant, amount, currency, label, item: message, mint });
 
+  // The wallet presents an external link. Nothing is signed or sent by this endpoint.
+  if (req.method === "POST") {
+    return res.end(JSON.stringify({ type: "external-link", externalLink: base + "/?" + params }));
+  }
   try {
-    const url = new URL(req.url, "http://localhost");
-    const amount = Number(url.searchParams.get("amount") || 12500);
-    const currency = (url.searchParams.get("currency") || "krw").toLowerCase();
-    const label = (url.searchParams.get("label") || "Seoul Roasters").trim();
-    const merchant = (url.searchParams.get("merchant") || "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg").trim();
-    const mint = (url.searchParams.get("mint") || SOL_MINT).trim();
-
-    const fiatInfo = FIAT_CURRENCIES.find((c) => c.code === currency) || FIAT_CURRENCIES[0];
-    const tokenInfo = TOKEN_BY_MINT[mint] || { symbol: "SOL", name: "Solana" };
-
-    const fxRes = await cgFetch(`/simple/price?ids=usd-coin,solana&vs_currencies=usd,${fiatInfo.code}`, 30_000);
-    const usdcRate = Number(fxRes.data?.["usd-coin"]?.[fiatInfo.code] || 1);
-    const solRate = Number(fxRes.data?.solana?.[fiatInfo.code] || 1);
-
-    const usdcAmount = convertFiatToUsdc(amount, usdcRate);
-    const solAmount = Number((amount / solRate).toFixed(4));
-
-    const host = req.headers?.host || "payanysol.vercel.app";
-    const proto = host.startsWith("127.0.0.1") || host.startsWith("localhost") ? "http" : "https";
-
-    const payload = {
-      type: "action",
-      icon: "https://assets.coingecko.com/coins/images/4128/large/solana.png",
-      title: `Pay ${label} · ${fiatInfo.symbol}${amount.toLocaleString()} ${fiatInfo.code.toUpperCase()}`,
-      description: `Live CoinGecko rate: ${usdcAmount.toFixed(2)} USDC (~${solAmount} SOL). Merchant settles in USDC to ${merchant.slice(0, 6)}…${merchant.slice(-4)}. Liquidity verified via CoinGecko Pro API.`,
-      label: `Pay ${usdcAmount.toFixed(2)} USDC`,
-      links: {
-        actions: [
-          {
-            label: `Pay ${usdcAmount.toFixed(2)} USDC`,
-            href: `${proto}://${host}/?merchant=${encodeURIComponent(merchant)}&amount=${amount}&currency=${fiatInfo.code}&label=${encodeURIComponent(label)}&mint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`,
-          },
-          {
-            label: `Pay ~${solAmount} SOL`,
-            href: `${proto}://${host}/?merchant=${encodeURIComponent(merchant)}&amount=${amount}&currency=${fiatInfo.code}&label=${encodeURIComponent(label)}&mint=${SOL_MINT}`,
-          },
-          {
-            label: `Pay with ${tokenInfo.symbol}`,
-            href: `${proto}://${host}/?merchant=${encodeURIComponent(merchant)}&amount=${amount}&currency=${fiatInfo.code}&label=${encodeURIComponent(label)}&mint=${encodeURIComponent(mint)}`,
-          },
-        ],
-      },
+    const fx = await cgFetch(`/simple/price?ids=usd-coin,solana&vs_currencies=${currency}`, 30_000);
+    const usdc = convertFiatToUsdc(amount, fx.data?.["usd-coin"]?.[currency]);
+    const sol = convertFiatToUsdc(amount, fx.data?.solana?.[currency]);
+    const action = (name, token) => {
+      const q = new URLSearchParams(params);
+      q.set("mint", token);
+      return { type: "external-link", label: name, href: base + "/api/actions/pay?" + q };
     };
-
-    res.statusCode = 200;
-    res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.end(JSON.stringify(payload));
-  } catch (err) {
-    res.statusCode = 500;
-    res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.end(JSON.stringify({ message: err.message }));
+    const choices = [
+      action(`Review ${usdc} USDC`, USDC_MINT),
+      action(`Review ~${sol} SOL`, SOL_MINT),
+    ];
+    if (mint !== SOL_MINT && mint !== USDC_MINT) {
+      const token = TOKEN_BY_MINT[mint]?.symbol || mint.slice(0, 4) + "…" + mint.slice(-4);
+      choices.push(action("Check " + token, mint));
+    }
+    res.end(JSON.stringify({
+      type: "action",
+      icon: base + "/payanysol.svg",
+      title: `Pay ${label} · ${fiatInfo.symbol}${amount.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${currency.toUpperCase()}`,
+      description: `CoinGecko quote · ${usdc} USDC. Review the live rate and recipient ${merchant.slice(0, 6)}…${merchant.slice(-4)} in PayAnySol before opening your wallet.`,
+      label: "Review payment",
+      links: { actions: choices },
+    }));
+  } catch {
+    fail(res, 503, "A live exchange rate is required. Please retry.");
   }
 }

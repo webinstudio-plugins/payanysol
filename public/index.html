@@ -48,7 +48,9 @@
   <main class="shell" id="main">
     <div class="page-heading">
       <div><h1 id="pageTitle">Customer checkout</h1><p id="pageIntro">Pick a merchant bill and pay with a token you own.</p></div>
-      <span class="network"><i></i>Solana mainnet</span>
+      <div class="data-credit"><span class="network"><i></i>Solana mainnet</span>
+        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Powered by CoinGecko API <span aria-hidden="true">↗</span></a>
+      </div>
     </div>
     <div class="notice" id="notice" role="status" hidden><span id="noticeText"></span><button id="retry">Try again</button></div>
     <section id="checkoutView" aria-label="Customer checkout">
@@ -78,12 +80,13 @@
           <section class="panel pad safety" id="safety" aria-live="polite">
             <div class="section-title"><span class="title-icon"><svg><use href="#i-shield"/></svg></span><h2>Payment safety check</h2><span class="status" id="status">Pending</span></div>
             <h3 id="headline">Checking your payment</h3><p id="explanation">Your quote includes a check of the cost to pay.</p>
-            <dl class="metrics"><div><dt>Pool liquidity</dt><dd id="liquidity">—</dd></div><div><dt>Est. swap cost</dt><dd id="swapCost">—</dd></div><div><dt>CoinGecko safety score</dt><dd id="score">—</dd></div></dl>
+            <dl class="metrics"><div><dt>Pool liquidity</dt><dd id="liquidity">—</dd></div><div><dt>Est. swap cost</dt><dd id="swapCost">—</dd></div><div><dt>CoinGecko GT score</dt><dd id="score">—</dd></div></dl>
           </section>
         </div>
         <aside class="panel pad side" aria-labelledby="summaryTitle">
           <div class="section-title"><span class="title-icon lime"><svg><use href="#i-wallet"/></svg></span><h2 id="summaryTitle">Payment summary</h2></div>
-          <dl class="summary-lines"><div><dt>You pay</dt><dd id="payAmount">—</dd></div><div><dt>Shop receives</dt><dd id="receiveAmount">—</dd></div></dl>
+          <dl class="summary-lines"><div><dt>You pay</dt><dd id="payAmount">—</dd></div><div><dt id="receiveLabel">Shop receives</dt><dd id="receiveAmount">—</dd></div></dl>
+          <p class="recipient" id="recipient" hidden></p>
           <div class="scan-box">
             <div class="segmented" aria-label="QR payment currency"><button id="selectedQr" aria-pressed="true">Selected Token</button><button id="directQr" aria-pressed="false">Direct USDC</button></div>
             <div id="qrContainer" class="qr"></div><p id="qrHelp" class="qr-help">Scan with a Solana wallet.</p>
@@ -118,7 +121,7 @@
       </div>
     </section>
     <footer><details class="sources"><summary><svg><use href="#i-globe"/></svg>Live Data Sources (CoinGecko Pro API &amp; Solana RPC)<svg class="chevron"><use href="#i-chevron"/></svg></summary><ul id="sources"></ul></details>
-      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Market &amp; onchain data powered by CoinGecko API ↗</a>
+      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">Powered by CoinGecko API ↗</a>
     </footer>
   </main>
   <div class="toast" id="toast" role="status" hidden></div>

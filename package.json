@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "test": "node test/quote-math.mjs"
+    "test": "node test/quote-math.mjs && node test/actions.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

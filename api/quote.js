@@ -1,34 +1,17 @@
 import { cgFetch } from "../lib/coingecko.js";
-import { FIAT_CURRENCIES, TOKEN_BY_MINT, USDC_MINT, SOL_MINT } from "../lib/tokens.js";
+import { TOKEN_BY_MINT, USDC_MINT } from "../lib/tokens.js";
+import { checkoutFields, checkoutOrigin, fail } from "../lib/checkout.js";
 import {
   evaluatePaymentQuote,
   buildSolanaPayUri,
   buildJupiterSwapUrl,
 } from "../lib/quote-engine.js";
 
-function parseQuery(req) {
-  const url = new URL(req.url, "http://localhost");
-  return url.searchParams;
-}
-
 export default async function handler(req, res) {
   try {
-    const q = parseQuery(req);
-    const amount = Number(q.get("amount") || 12500);
-    const currency = (q.get("currency") || "krw").toLowerCase();
-    const mint = (q.get("mint") || SOL_MINT).trim();
-    const merchant = (q.get("merchant") || "vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg").trim();
-    const label = (q.get("label") || "Seoul Roasters").trim();
-    const message = (q.get("message") || "PayAnySol Checkout").trim();
-
-    if (!Number.isFinite(amount) || amount <= 0) {
-      res.statusCode = 400;
-      res.setHeader("Content-Type", "application/json; charset=utf-8");
-      res.end(JSON.stringify({ ok: false, error: "Invalid positive amount required." }));
-      return;
-    }
-
-    const fiatInfo = FIAT_CURRENCIES.find((c) => c.code === currency) || FIAT_CURRENCIES[0];
+    const fields = checkoutFields(req);
+    if (!fields) return fail(res, 400, "Check the amount, currency and Solana addresses.");
+    const { amount, currency, mint, merchant, label, message, fiatInfo } = fields;
     const knownToken = TOKEN_BY_MINT[mint] || null;
     const isDirectUsdc = mint === USDC_MINT;
 
@@ -41,8 +24,11 @@ export default async function handler(req, res) {
     );
     provenance.push({ endpoint: fxRes.endpoint, cached: fxRes.cached, fetchedAt: fxRes.fetchedAt });
     const usdcData = fxRes.data?.["usd-coin"] || {};
-    const fiatPerUsdc = Number(usdcData[fiatInfo.code] || 1);
-    const usdcUsdPrice = Number(usdcData.usd || 1);
+    const fiatPerUsdc = Number(usdcData[currency]);
+    const usdcUsdPrice = Number(usdcData.usd);
+    if (![fiatPerUsdc, usdcUsdPrice].every(n => Number.isFinite(n) && n > 0)) {
+      return fail(res, 503, "A live exchange rate is required. Please retry.");
+    }
 
     // 2. Token price + liquidity pools + security info (live CoinGecko Pro onchain endpoints)
     const [priceRes, poolsRes, infoRes] = await Promise.all([
@@ -68,7 +54,7 @@ export default async function handler(req, res) {
 
     // Parse token metadata & GT security score
     const infoAttrs = infoRes?.data?.data?.attributes || {};
-    const symbol = (knownToken?.symbol || infoAttrs.symbol || `${mint.slice(0, 4)}…${mint.slice(-4)}`).toUpperCase();
+    const symbol = knownToken?.symbol || String(infoAttrs.symbol || `${mint.slice(0, 4)}…${mint.slice(-4)}`).slice(0, 24);
     const tokenName = knownToken?.name || infoAttrs.name || symbol;
     const tokenImage = infoAttrs.image_url || null;
     const gtScore = infoAttrs.gt_score !== undefined && infoAttrs.gt_score !== null ? Number(Number(infoAttrs.gt_score).toFixed(1)) : null;
@@ -90,7 +76,7 @@ export default async function handler(req, res) {
           dex: dexMap.get(dexId) || dexId || "Solana DEX",
           reserveUsd: Number(a.reserve_in_usd || 0),
           vol24h: Number(a.volume_usd?.h24 || 0),
-          basePriceUsd: Number(a.base_token_price_usd || 0),
+          basePriceUsd: p.relationships?.base_token?.data?.id === "solana_" + mint ? Number(a.base_token_price_usd || 0) : 0,
         };
       })
       .sort((a, b) => b.reserveUsd - a.reserveUsd);
@@ -104,6 +90,7 @@ export default async function handler(req, res) {
       symbol,
       mint,
       tokenPriceUsd,
+      decimals: knownToken?.decimals ?? infoAttrs.decimals,
       fiatAmount: amount,
       currencyCode: fiatInfo.code,
       fiatPerUsdc,
@@ -126,7 +113,7 @@ export default async function handler(req, res) {
       memo: `PayAnySol:${fiatInfo.code.toUpperCase()}:${amount}`,
     });
 
-    const solanaPaySelectedTokenUri = quote.tokenAmount
+    const solanaPaySelectedTokenUri = quote.status !== "BLOCKED" && quote.tokenAmount
       ? buildSolanaPayUri({
           merchant,
           amount: quote.tokenAmount,
@@ -135,11 +122,10 @@ export default async function handler(req, res) {
           message: `${message} (${fiatInfo.symbol}${amount} ${fiatInfo.code.toUpperCase()} in ${symbol})`,
           memo: `PayAnySol:${symbol}:${fiatInfo.code.toUpperCase()}:${amount}`,
         })
-      : solanaPayDirectUsdcUri;
+      : null;
 
-    const host = req.headers?.host || "payanysol.vercel.app";
-    const proto = host.startsWith("127.0.0.1") || host.startsWith("localhost") ? "http" : "https";
-    const blinkUrl = `${proto}://${host}/api/actions/pay?merchant=${encodeURIComponent(merchant)}&amount=${encodeURIComponent(amount)}&currency=${encodeURIComponent(fiatInfo.code)}&label=${encodeURIComponent(label)}&mint=${encodeURIComponent(mint)}`;
+    const actionQuery = new URLSearchParams({ merchant, amount, currency, label, item: message, mint });
+    const blinkUrl = checkoutOrigin(req) + "/api/actions/pay?" + actionQuery;
 
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -167,15 +153,13 @@ export default async function handler(req, res) {
         payment: {
           solanaPayUri: solanaPaySelectedTokenUri,
           solanaPayUsdcUri: solanaPayDirectUsdcUri,
-          jupiterSwapUrl: buildJupiterSwapUrl(mint),
+          jupiterSwapUrl: quote.status === "BLOCKED" || isDirectUsdc ? null : buildJupiterSwapUrl(mint),
           blinkUrl,
         },
         provenance,
       })
     );
-  } catch (err) {
-    res.statusCode = 500;
-    res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.end(JSON.stringify({ ok: false, error: err.message }));
+  } catch {
+    fail(res, 503, "A live quote is unavailable. Please retry.");
   }
 }
